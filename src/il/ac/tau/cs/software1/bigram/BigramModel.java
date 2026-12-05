@@ -1,5 +1,7 @@
 package il.ac.tau.cs.software1.bigram;
 
+import java.io.BufferedReader;
+import java.io.FileReader;
 import java.io.IOException;
 import java.util.Locale;
 
@@ -79,8 +81,32 @@ public class BigramModel {
      * @post: mBigramCounts = prev(mBigramCounts)
      */
     public String[] buildVocabularyIndex(String fileName) throws IOException { // Question 1
-        // TODO: implement
-        return null;
+        String[] words = new String[MAX_VOCABULARY_SIZE];
+        int count = 0;
+
+        try (BufferedReader reader = new BufferedReader(new FileReader(fileName))) {
+            String line;
+            // Once the vocabulary is full, no new word can be added, so we can stop reading
+            while (count < MAX_VOCABULARY_SIZE && (line = reader.readLine()) != null) {
+                for (String token : splitToTokens(line)) {
+                    String word = normalizeWord(token);
+                    if (word != null && indexOf(words, count, word) == ELEMENT_NOT_FOUND) {
+                        words[count] = word;
+                        count++;
+                        if (count == MAX_VOCABULARY_SIZE) {
+                            break;
+                        }
+                    }
+                }
+            }
+        }
+
+        // Return an array with exactly `count` cells (no empty cells at the end)
+        String[] vocabulary = new String[count];
+        for (int i = 0; i < count; i++) {
+            vocabulary[i] = words[i];
+        }
+        return vocabulary;
     }
 
     /*
@@ -116,6 +142,35 @@ public class BigramModel {
     public boolean isLegalSentence(String sentence) { // Question 5
         // TODO: implement
         return false;
+    }
+
+    ///////////////////////////////////////////////////////////////////////////
+    // My helper methods
+    ///////////////////////////////////////////////////////////////////////////
+
+    /*
+     * Splits a line into its tokens (pieces of text separated by any whitespace).
+     * An empty line, or a line of spaces only, has no tokens.
+     */
+    private static String[] splitToTokens(String line) {
+        String trimmed = line.trim();
+        if (trimmed.isEmpty()) {
+            return new String[0];
+        }
+        return trimmed.split("\\s+");
+    }
+
+    /*
+     * Like findIndex, but looks only at the first `length` cells of words.
+     * Used while the vocabulary is still being built, when the cells after them are empty.
+     */
+    private static int indexOf(String[] words, int length, String word) {
+        for (int i = 0; i < length; i++) {
+            if (word.equals(words[i])) {
+                return i;
+            }
+        }
+        return ELEMENT_NOT_FOUND;
     }
 
     ///////////////////////////////////////////////////////////////////////////
